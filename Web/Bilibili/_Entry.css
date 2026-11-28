@@ -623,7 +623,7 @@
 .ad-report {
   display: none;
 }
-.usercard-wrap > .card-loaded > .bg {
+.usercard-wrap > .card-loaded > :not(.user-info-wrapper) {
   display: none;
 }
 .usercard-wrap > .card-loaded > .user-info-wrapper .user-label,
@@ -902,6 +902,9 @@
 }
 .bili-dyn-list__item:has(.bili-dyn-card-goods) {
   display: none;
+}
+#bp-app .vote-options .option-li {
+  pointer-events: none;
 }
 /* 
     Page-动态
