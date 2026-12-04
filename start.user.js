@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          网页大修-总入口
 // @namespace     RenJiuYa
-// @version       1.2.3
+// @version       1.2.4
 // @description   统一管理各网站样式（CSS/JS）的启用与加载
 // @author        RenJiuYa
 //
@@ -62,8 +62,10 @@
 //     false = 发布：分两套源
 //               · 版本化源（tag 快照）：utils/ —— 只有改本文件或 utils/ 才需要升版本、打新 tag
 //               · 实时镜像组（main）：Web/sites.js + Web/<站点>/ 下的 .css / .js
-//                 多镜像并发竞速（raw + jsDelivr 的三个域名），谁先回用谁并记住它
-//                 → 小修小补 push 完刷新页面就是最新的，不必发版；单个源被墙也不会白屏
+//                 只放"真·实时"的源（raw + gh-proxy + ghfast）并发竞速，谁先回用谁并记住它
+//                 → push 完刷新页面就是最新的，不必发版；单个源被墙也不会白屏
+//               · jsDelivr 只作最后兜底：它对 @main 有约 12 小时缓存（?t= 无效），
+//                 拿到的是旧内容 → 不写缓存、不热替换，避免把新样式顶回旧版
 //     （Web/sites.js 只放站点信息：哪些网站、哪些入口，不掺别的）
 // ============================================================
 
@@ -83,18 +85,29 @@
 
   // ① 版本化源（tag 快照，内容永不变化）—— 只给 utils/ 这类"脚本基础设施"用。
   //    改动本文件或 utils/ 时：升 @version → 把这里换成同名 tag → 打 tag 并推送。
-  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.3';
+  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.4';
 
   // ② 实时镜像组（main 分支）—— Web/sites.js 与 Web/<站点>/ 下的 .css / .js 都从这里取。
   //    push 到 main 之后刷新页面就是最新的，不需要升版本、不需要打 tag。
-  //    关键：同一份文件在这些镜像上都有 → 请求时**并发竞速，谁先回用谁**：
-  //      某个源被墙/超时，只要还有一个通，就照样能拿到，不会因为单点超时而整页白屏。
-  //    第一个成功的源会被记住（PREFERRED_BASE），本次会话后续文件只走它，
-  //    避免每个文件都发 4 个请求（只在它失效时才重新竞速）。
+  //    ★ 这里只放"真·实时"的源（实测：带 ?t= 就能拿到刚 push 的内容）：
+  //      · raw.githubusercontent.com —— 边缘缓存约 5 分钟，带 ?t= 立即最新
+  //      · gh-proxy.com / ghfast.top —— GitHub 加速代理，不缓存分支内容
+  //    请求时并发竞速，谁先回用谁；某个源被墙/超时，只要还有一个通就照样能拿到，不会白屏。
+  //    第一个成功的源会被记住（PREFERRED_BASE），本次会话后续文件只走它。
   const LIVE_BASES = [
     'https://raw.githubusercontent.com/RenJiuYa/WebsiteReset/main',
-    'https://fastly.jsdelivr.net/gh/RenJiuYa/WebsiteReset@main',
+    'https://gh-proxy.com/https://raw.githubusercontent.com/RenJiuYa/WebsiteReset/main',
+    'https://ghfast.top/https://raw.githubusercontent.com/RenJiuYa/WebsiteReset/main',
+  ];
+
+  // ③ 兜底源（内容可能滞后）—— jsDelivr 对 @main 分支路径有约 12 小时缓存，
+  //    而且 ?t= 查询参数**不会**刷新它（实测：push 后带时间戳请求，拿回来的仍是旧文件）。
+  //    所以它们只在上面"真实时源"全部取不到时才用，并且：
+  //      · 不覆盖本地已有缓存（避免把刚拿到的新内容顶回旧版）
+  //      · 不写入模块缓存、不做热替换（宁可保持现状，也不闪回旧样式）
+  const STALE_BASES = [
     'https://gcore.jsdelivr.net/gh/RenJiuYa/WebsiteReset@main',
+    'https://fastly.jsdelivr.net/gh/RenJiuYa/WebsiteReset@main',
     'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@main',
   ];
 
@@ -135,7 +148,7 @@
   // 当前命中的站点、该站点的仓库内相对目录、本次要加载的模块（由 boot() 赋值）
   let SITE = null;
   let SITE_DIR = '';
-  // 本次会话"最快/可用"的镜像：第一个成功的源；后续文件只走它，它失效了才重新竞速
+  // 本次会话"最快/可用"的镜像：第一个成功的**实时**源；后续文件只走它，它失效了才重新竞速
   let PREFERRED_BASE = '';
   let SITE_CSS = []; // 命中规则里收集到的 CSS 入口名
   let SITE_JS = [];  // 命中规则里收集到的 JS 入口名
@@ -148,7 +161,8 @@
       return cached;
     }
     try {
-      return await fetchData(SITES_FILE);
+      const got = await fetchData(SITES_FILE);
+      return got.text;
     } catch (err) {
       console.error(
         '[网页大修] 读取站点配置失败，本次不加载样式: ' + err.message +
@@ -162,9 +176,10 @@
   //（配置决定"加载哪些入口"，重新解析会重跑站点 JS，所以不做热替换）
   function refreshSitesInBackground(cached) {
     fetchData(SITES_FILE)
-      .then((text) => {
-        if (!text || text === cached) return;
-        GM_setValue(SITES_CACHE, text);
+      .then((got) => {
+        if (got.stale) return; // 兜底源可能滞后，不拿它更新配置
+        if (!got.text || got.text === cached) return;
+        GM_setValue(SITES_CACHE, got.text);
         console.log('[网页大修] 站点配置已更新，刷新页面后生效');
       })
       .catch((err) => {
@@ -174,24 +189,34 @@
 
   // 取一份数据文件（相对仓库根目录的路径）
   //  · 开发模式：只走本地 live-server
-  //  · 发布模式：记住上次成功的镜像（PREFERRED_BASE）→ 只走它；
-  //    它失败就清空记忆并重新竞速；没有记忆时直接竞速
+  //  · 发布模式：记住上次成功的实时源（PREFERRED_BASE）→ 只走它；它失败就清空记忆重新竞速
+  //  · 实时源全部取不到时才用 jsDelivr 兜底（内容可能滞后 → stale=true，由上层决定怎么用）
+  // 返回 Promise<{ text, stale }>
   function fetchData(relPath) {
-    if (DATA_BASES.length === 1) return gmFetch(DATA_BASES[0] + '/' + relPath, true);
+    if (DATA_BASES.length === 1) {
+      return gmFetch(DATA_BASES[0] + '/' + relPath, true).then((text) => ({ text: text, stale: false }));
+    }
 
     if (PREFERRED_BASE) {
-      return gmFetch(PREFERRED_BASE + '/' + relPath, true).catch(function () {
-        PREFERRED_BASE = '';
-        return raceData(relPath);
-      });
+      return gmFetch(PREFERRED_BASE + '/' + relPath, true)
+        .then((text) => ({ text: text, stale: false }))
+        .catch(function () {
+          PREFERRED_BASE = '';
+          return fetchData(relPath);
+        });
     }
-    return raceData(relPath);
+
+    return raceData(relPath, LIVE_BASES, false).catch(function (err) {
+      // 404 = 这个文件确实不存在，换兜底源也没意义，直接往上抛
+      if (err && err.status === 404) throw err;
+      return raceData(relPath, STALE_BASES, true);
+    });
   }
 
   // 多镜像竞速：并发请求同一份文件，第一个成功的结果生效（其余失败/慢的忽略）
   // 全部失败时抛第一个错误（带 status，404 仍会被上层当作"没有这个文件"）
-  function raceData(relPath) {
-    const bases = DATA_BASES.slice();
+  // stale=true 表示这批是兜底源（内容可能滞后）
+  function raceData(relPath, bases, stale) {
     return new Promise(function (resolve, reject) {
       let pending = bases.length;
       let firstErr = null;
@@ -199,11 +224,14 @@
       bases.forEach(function (base) {
         gmFetch(base + '/' + relPath, true)
           .then(function (text) {
-            if (!PREFERRED_BASE) {
+            if (stale) {
+              // 兜底源不写进 PREFERRED_BASE：下次仍然先试真实时源，避免一次抖动把整个会话锁在旧内容上
+              console.warn('[网页大修] 实时源都取不到，临时用兜底源（内容可能滞后）: ' + base);
+            } else if (!PREFERRED_BASE) {
               PREFERRED_BASE = base;
-              console.log('[网页大修] 实时源选用: ' + base);
+              console.log('[网页大修] 数据源选用: ' + base);
             }
-            resolve(text);
+            resolve({ text: text, stale: !!stale });
           })
           .catch(function (err) {
             if (!firstErr) firstErr = err;
@@ -539,9 +567,17 @@
         }
         return; // 拉不到就继续用缓存里的旧内容（不会变空）
       }
-      if (texts[rel] !== r.value) {
-        texts[rel] = r.value;
-        cacheSet(rel, r.value);
+      const got = r.value;
+      if (got.stale) {
+        // 兜底源（jsDelivr）可能滞后：只在完全没有缓存时才用它；
+        // 不覆盖已有内容、不写缓存、也不热替换（否则会把刚生效的新样式顶回旧版）
+        if (texts[rel] == null) texts[rel] = got.text;
+        allOk = false;
+        return;
+      }
+      if (texts[rel] !== got.text) {
+        texts[rel] = got.text;
+        cacheSet(rel, got.text);
       }
     });
 
@@ -640,11 +676,12 @@
       }
 
       try {
-        const code = await fetchData(rel);
+        const got = await fetchData(rel);
+        const code = got.text;
         // 用 Function 构造器执行（在页面世界会被页面 CSP 拦下，所以脚本头部写了 @inject-into content）
         // 注意：模块内的代码在全局作用域执行，可直接操作页面
         new Function(code)();
-        cacheSet(rel, code);
+        if (!got.stale) cacheSet(rel, code); // 兜底源的内容可能滞后，不写进缓存
         loaded++;
       } catch (err) {
         // 404 = 这个模块没有 js，属于正常情况，跳过
@@ -658,9 +695,10 @@
   // 后台检查模块更新：只更新缓存 + 提示，重新加载页面后才用新代码
   function checkJsUpdate(file, rel, cached) {
     fetchData(rel)
-      .then((text) => {
-        if (!text || text === cached) return;
-        cacheSet(rel, text);
+      .then((got) => {
+        if (got.stale) return; // 兜底源可能滞后，不拿它更新缓存
+        if (!got.text || got.text === cached) return;
+        cacheSet(rel, got.text);
         console.log('[网页大修] ' + file + ' 有新版本，刷新页面后生效');
       })
       .catch((err) => {
