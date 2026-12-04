@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          网页大修-总入口
 // @namespace     RenJiuYa
-// @version       1.2.5
+// @version       1.2.6
 // @description   统一管理各网站样式（CSS/JS）的启用与加载
 // @author        RenJiuYa
 //
@@ -60,14 +60,14 @@
 //    另外 sites.js 的解析已改成纯数据解析（不依赖 eval），属于双保险：
 //    即使某次仍落在页面世界，样式也照样能加载。
 // 11. 文件来源：手动切换，开关就在本文件里（下面 const IS_DEV 那一行）
-//     true  = 开发：全部从本地 live-server（127.0.0.1:5500）取，改完刷新即生效
-//     false = 发布：分两套源
-//               · 版本化源（tag 快照）：utils/ —— 只有改本文件或 utils/ 才需要升版本、打新 tag
-//               · 实时镜像组（main）：Web/sites.js + Web/<站点>/ 下的 .css / .js
-//                 只放"真·实时"的源（raw + gh-proxy + ghfast）并发竞速，谁先回用谁并记住它
-//                 → push 完刷新页面就是最新的，不必发版；单个源被墙也不会白屏
-//               · jsDelivr 只作最后兜底：它对 @main 有约 12 小时缓存（?t= 无效），
-//                 拿到的是旧内容 → 不写缓存、不热替换，避免把新样式顶回旧版
+//     默认 false（发布）：装了就能用，不依赖本地环境
+//       · 版本化源（tag 快照）：utils/ —— 只有改本文件或 utils/ 才需要升版本、打新 tag
+//       · 实时镜像组（main）：Web/sites.js + Web/<站点>/ 下的 .css / .js
+//         只放"真·实时"的源（raw + gh-proxy + ghfast）并发竞速，谁先回用谁并记住它
+//         → push 完刷新页面就是最新的，不必发版；单个源被墙也不会白屏
+//       · jsDelivr 只作最后兜底：它对 @main 有约 12 小时缓存（?t= 无效），
+//         拿到的是旧内容 → 不写缓存、不热替换，避免把新样式顶回旧版
+//     true（开发）：优先从本地 live-server 取，本地没开自动回落实时源
 //     （Web/sites.js 只放站点信息：哪些网站、哪些入口，不掺别的）
 // ============================================================
 
@@ -79,15 +79,16 @@
   const FORCE_IMPORTANT = true;
 
   // ============ 开发/发布开关（来源手动切换） ============
-  // true  = 开发：全部从本地 live-server 取（改完刷新即生效）
-  // false = 发布：脚本基础设施走版本化快照，Web/ 下的配置与样式走实时源
-  const IS_DEV = true;
+  // false = 发布（默认，装 CDN 版本就用这个）：脚本基础设施走版本化快照，Web/ 下的配置与样式走实时源
+  // true  = 开发：优先从本地 live-server 取（改完存盘刷新即生效）；
+  //         本地没开/取不到会自动回落到实时源，不会整站没样式
+  const IS_DEV = false;
 
   const LOCAL_BASE = 'http://127.0.0.1:5500'; // 本地 live-server 根目录（=仓库根目录）
 
   // ① 版本化源（tag 快照，内容永不变化）—— 只给 utils/ 这类"脚本基础设施"用。
   //    改动本文件或 utils/ 时：升 @version → 把这里换成同名 tag → 打 tag 并推送。
-  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.5';
+  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.6';
 
   // ② 实时镜像组（main 分支）—— Web/sites.js 与 Web/<站点>/ 下的 .css / .js 都从这里取。
   //    push 到 main 之后刷新页面就是最新的，不需要升版本、不需要打 tag。
@@ -115,8 +116,10 @@
 
   // 代码源（版本化快照）：utils/** 这类基础设施，稳定优先
   const CODE_BASE = IS_DEV ? LOCAL_BASE : REMOTE_BASE;
-  // 数据源镜像组（开发模式只有本地一个，发布模式是上面那一组）
-  const DATA_BASES = IS_DEV ? [LOCAL_BASE] : LIVE_BASES;
+  // 数据源镜像组：
+  //   开发模式 = 本地优先 + 实时源兜底（忘了开 live-server 也只是慢一点，不会没样式）
+  //   发布模式 = 只走实时源
+  const DATA_BASES = IS_DEV ? [LOCAL_BASE].concat(LIVE_BASES) : LIVE_BASES;
 
   // 实时源是否强制绕过 CDN 缓存（请求 URL 上带 ?t= 时间戳）
   //   true  = 改完 push 就能看到（推荐）
