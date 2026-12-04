@@ -52,11 +52,18 @@ div:has(> .ZDI--AgreeFill24) {
 .ContentItem .Comments-container > div > :not(.css-u76jt1) {
   display: none;
 }
-[data-id] > div > .css-1jll2aj img {
-  width: 40px;
-  height: 40px;
+[data-id] > div > .css-1jll2aj .Avatar {
+  width: 50px;
+  height: 50px;
 }
 [data-id] > div > .css-1bklfe6 .css-1qe0v6x > :not(.css-8v0dsd) {
+  display: none;
+}
+[data-id] > div > .css-1bklfe6 > .CommentContent .css-2ietpx {
+  pointer-events: none;
+  color: initial;
+}
+[data-id] > div > .css-1bklfe6 > .CommentContent .css-2ietpx > .ZDI {
   display: none;
 }
 [data-id] > div > .css-1bklfe6 .css-18opwoy {
@@ -73,6 +80,9 @@ header .SearchBar > :not(form) {
 }
 header .SearchBar > form input::placeholder {
   font-size: 0;
+}
+.SearchBar-menu > .AutoComplete-group:not(:has(> .SearchBar-label--history)) {
+  display: none;
 }
 .AppHeaderProfileMenu > :not(
     [href$="/rezhu-wen"],

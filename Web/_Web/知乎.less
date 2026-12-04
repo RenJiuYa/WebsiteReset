@@ -91,8 +91,8 @@ div:has(> .ZDI--AgreeFill24) {
 // Item-评论
 [data-id] > div {
   // 左Comp-头像
-  > .css-1jll2aj img {
-    @avatar-size: 40px;
+  > .css-1jll2aj .Avatar {
+    @avatar-size: 50px;
     width: @avatar-size;
     height: @avatar-size;
   }
@@ -101,6 +101,15 @@ div:has(> .ZDI--AgreeFill24) {
     // Comp-昵称
     .css-1qe0v6x > :not(.css-8v0dsd) {
       display: none;
+    }
+    // Area-评论 | Comp-关键词
+    > .CommentContent .css-2ietpx {
+      pointer-events: none;
+      color: initial;
+
+      > .ZDI {
+        display: none;
+      }
     }
     // 右下Comp-功能
     .css-18opwoy {
@@ -124,7 +133,7 @@ header {
     > :not([href$="/follow"], [href="https://www.zhihu.com/"], [href$="/hot"]) {
     display: none;
   }
-  // 右Item
+  // 中Item
   .SearchBar {
     > :not(form) {
       display: none;
@@ -132,6 +141,12 @@ header {
     > form input::placeholder {
       font-size: 0;
     }
+  }
+}
+// 顶Bar | 中Item-搜索-Panel
+.SearchBar-menu {
+  > .AutoComplete-group:not(:has(> .SearchBar-label--history)) {
+    display: none;
   }
 }
 // 顶Bar | 右Item-用户-Panel
@@ -250,7 +265,7 @@ div:has(> .Question-sideColumn) {
 /* 
     Page-搜索
 */
-// 上Bar-搜索
+// 上Bar-搜索分类
 .SearchTabs .Tabs {
   > :not(
     :has(
