@@ -1,0 +1,66 @@
+/* 
+    通用
+*/
+
+// 全屏Box-AD
+.menu__background--open {
+  display: none;
+}
+
+// Box-AD
+iframe {
+  display: none;
+}
+
+// 顶Bar-导航
+header {
+  // 右Item
+  .header__content__items__right > .d-flex {
+    > a {
+      display: none;
+    }
+    // Item-用户-Panel
+    > .dropdown .userDropdownContent {
+      li:has(> :is([href="/dashboard"], [href="/account/premium"])) {
+        display: none;
+      }
+    }
+  }
+}
+
+// 左Bar-功能
+.menu {
+  li:has(> .menu__item > :is([href="/dashboard"], [href="/account/premium"])) {
+    display: none;
+  }
+}
+
+// 底Area-Footer
+footer {
+  display: none;
+
+  .col-lg-6,
+  .mt-4 {
+    display: none;
+  }
+}
+
+/* 
+    Page-播放
+*/
+
+// 右Area-推荐
+.page-video__sidebar {
+  // Card-AD、点赞用户
+  > .contentBlock,
+  > :has(.likesList) {
+    display: none;
+  }
+}
+
+// 左Area
+.col-md-9:has(+ .page-video__sidebar) {
+  .comments > form > :not(label) {
+    pointer-events: none;
+  }
+}

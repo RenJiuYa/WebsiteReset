@@ -320,6 +320,9 @@
   flex: 1 1 auto;
   width: initial;
 }
+#content .forum_content > #content_wrap .bus-top-activity-wrap {
+  display: none;
+}
 #content .forum_content > #content_wrap .interview #interview-share-wrapper,
 #content .forum_content > #content_wrap .interview .pReply,
 #content .forum_content > #content_wrap .interview #listEditorCnt {

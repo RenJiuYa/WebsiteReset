@@ -1,0 +1,35 @@
+/* 
+    通用
+*/
+.menu__background--open {
+  display: none;
+}
+iframe {
+  display: none;
+}
+header .header__content__items__right > .d-flex > a {
+  display: none;
+}
+header .header__content__items__right > .d-flex > .dropdown .userDropdownContent li:has( > :is([href="/dashboard"], [href="/account/premium"])) {
+  display: none;
+}
+.menu li:has( > .menu__item > :is([href="/dashboard"], [href="/account/premium"])) {
+  display: none;
+}
+footer {
+  display: none;
+}
+footer .col-lg-6,
+footer .mt-4 {
+  display: none;
+}
+/* 
+    Page-播放
+*/
+.page-video__sidebar > .contentBlock,
+.page-video__sidebar > :has(.likesList) {
+  display: none;
+}
+.col-md-9:has(+ .page-video__sidebar) .comments > form > :not(label) {
+  pointer-events: none;
+}
