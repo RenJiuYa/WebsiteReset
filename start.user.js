@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          网页大修-总入口
 // @namespace     RenJiuYa
-// @version       1.2.6
+// @version       1.2.7
 // @description   统一管理各网站样式（CSS/JS）的启用与加载
 // @author        RenJiuYa
 //
@@ -15,6 +15,9 @@
 // @grant         GM_registerMenuCommand
 //
 // @inject-into   content
+//
+// @updateURL     https://raw.githubusercontent.com/RenJiuYa/WebsiteReset/main/start.user.js
+// @downloadURL   https://raw.githubusercontent.com/RenJiuYa/WebsiteReset/main/start.user.js
 //
 // @connect       127.0.0.1
 // @connect       raw.githubusercontent.com
@@ -88,7 +91,7 @@
 
   // ① 版本化源（tag 快照，内容永不变化）—— 只给 utils/ 这类"脚本基础设施"用。
   //    改动本文件或 utils/ 时：升 @version → 把这里换成同名 tag → 打 tag 并推送。
-  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.6';
+  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.7';
 
   // ② 实时镜像组（main 分支）—— Web/sites.js 与 Web/<站点>/ 下的 .css / .js 都从这里取。
   //    push 到 main 之后刷新页面就是最新的，不需要升版本、不需要打 tag。

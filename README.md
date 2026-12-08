@@ -262,6 +262,11 @@ restore();                                   // 解除拦截
 3. 打 tag → `git push origin <tag>`（**注意别用 `git push --tags`**）
 4. 验证 CDN：
    `https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@<tag>/start.user.js`
+5. 更新浏览器里的脚本：头部带 `@updateURL`/`@downloadURL`（指向 `main` 的 `start.user.js`），
+   所以**版本号变了之后**暴力猴检查更新时会提示/自动更新；也可以直接打开上面第 4 步的地址重装。
+
+> 注意：改磁盘上的 `start.user.js` **不会**自动同步到已安装的脚本（暴力猴跑的是安装时的副本），
+> 必须走「更新脚本」这一步；改 `Web/**` 则不用 —— 刷新页面即生效。
 
 > **来源分层**（`start.user.js` 顶部常量）：
 > - `REMOTE_BASE`（tag 快照，内容不可变）→ 只给 `utils/**` 这类脚本基础设施用，因此长期缓存、不带时间戳
