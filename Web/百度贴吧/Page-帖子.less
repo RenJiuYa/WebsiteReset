@@ -85,8 +85,8 @@
       // Comp-等级
       > .l_badge .user_badge:has(.d_badge_title_bawu) {
         background-color: #3385ff;
-        
-        > .d_badge_title_bawu{
+
+        > .d_badge_title_bawu {
           color: #fff;
         }
       }
@@ -145,10 +145,34 @@
       }
       // Bar-楼层信息
       > .core_reply_tail {
-        > :not(.post-tail-wrap) {
+        width: 100%;
+        display: flex;
+        margin: 20px 0 0;
+
+        // Comp-空
+        > .p_props_tail {
           display: none;
         }
-        .post-tail-wrap {
+        // Bar-楼层信息：新版
+        &:has(> .p_reply) {
+          gap: 50px;
+          
+          > .p_tail {
+            order: -1;
+          }
+          > .p_mtail {
+            display: none;
+          }
+          > .p_reply {
+            order: 1;
+            margin-left: auto;
+          }
+          > .ip-location > .question-image {
+            display: none;
+          }
+        }
+        // Bar-楼层信息：旧版
+        > .post-tail-wrap {
           width: 100%;
           display: flex;
           gap: 20px;
@@ -173,6 +197,7 @@
       // Area-回复
       > .j_lzl_container {
         width: initial;
+        margin: 0;
 
         // Comp-昵称 | Comp-会员
         .lzl_cnt > .pre_icon_wrap {

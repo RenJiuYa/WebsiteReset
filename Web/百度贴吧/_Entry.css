@@ -506,30 +506,52 @@
 .l_post > .d_post_content_main > .core_reply .user-hide-post-down {
   display: none;
 }
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail > :not(.post-tail-wrap) {
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail {
+  width: 100%;
+  display: flex;
+  margin: 20px 0 0;
+}
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .p_props_tail {
   display: none;
 }
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail .post-tail-wrap {
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail:has(> .p_reply) {
+  gap: 50px;
+}
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail:has(> .p_reply) > .p_tail {
+  order: -1;
+}
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail:has(> .p_reply) > .p_mtail {
+  display: none;
+}
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail:has(> .p_reply) > .p_reply {
+  order: 1;
+  margin-left: auto;
+}
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail:has(> .p_reply) > .ip-location > .question-image {
+  display: none;
+}
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .post-tail-wrap {
   width: 100%;
   display: flex;
   gap: 20px;
 }
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail .post-tail-wrap > * {
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .post-tail-wrap > * {
   margin: 0;
 }
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail .post-tail-wrap > .question-image,
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail .post-tail-wrap > .j_jb_ele,
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail .post-tail-wrap > .tail-info:has(a) {
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .post-tail-wrap > .question-image,
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .post-tail-wrap > .j_jb_ele,
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .post-tail-wrap > .tail-info:has(a) {
   display: none;
 }
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail .post-tail-wrap > .tail-info:not(:has(a)) {
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .post-tail-wrap > .tail-info:not(:has(a)) {
   order: -1;
 }
-.l_post > .d_post_content_main > .core_reply > .core_reply_tail .post-tail-wrap > .p_reply {
+.l_post > .d_post_content_main > .core_reply > .core_reply_tail > .post-tail-wrap > .p_reply {
   margin-left: auto;
 }
 .l_post > .d_post_content_main > .core_reply > .j_lzl_container {
   width: initial;
+  margin: 0;
 }
 .l_post > .d_post_content_main > .core_reply > .j_lzl_container .lzl_cnt > .pre_icon_wrap {
   display: none;
