@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          网页大修-总入口
 // @namespace     RenJiuYa
-// @version       1.2.7
+// @version       1.2.8
 // @description   统一管理各网站样式（CSS/JS）的启用与加载
 // @author        RenJiuYa
 //
@@ -62,15 +62,17 @@
 //    @inject-into content 强制在扩展沙箱里执行，页面 CSP 管不到这些调用。
 //    另外 sites.js 的解析已改成纯数据解析（不依赖 eval），属于双保险：
 //    即使某次仍落在页面世界，样式也照样能加载。
-// 11. 文件来源：手动切换，开关就在本文件里（下面 const IS_DEV 那一行）
-//     默认 false（发布）：装了就能用，不依赖本地环境
-//       · 版本化源（tag 快照）：utils/ —— 只有改本文件或 utils/ 才需要升版本、打新 tag
-//       · 实时镜像组（main）：Web/sites.js + Web/<站点>/ 下的 .css / .js
-//         只放"真·实时"的源（raw + gh-proxy + ghfast）并发竞速，谁先回用谁并记住它
+// 11. 文件来源：自动判断，不需要手动开关
+//     ① 本地 live-server（http://127.0.0.1:5500，= 仓库根目录）开着就用它：
+//        改完 .less 存盘（Easy LESS 自动编译）→ 刷新页面即生效，不用 push、不用发版
+//     ② 本地取不到（没开 / 端口被占 / 该文件本地没有）→ 自动回落到线上，不会整站没样式
+//     线上分三层：
+//       · utils/（脚本基础设施）：tag 快照，内容不可变 → 长期缓存、不带时间戳
+//       · Web/sites.js 与各站点 .css / .js：只放"真·实时"的源（raw + gh-proxy + ghfast）并发竞速
 //         → push 完刷新页面就是最新的，不必发版；单个源被墙也不会白屏
-//       · jsDelivr 只作最后兜底：它对 @main 有约 12 小时缓存（?t= 无效），
-//         拿到的是旧内容 → 不写缓存、不热替换，避免把新样式顶回旧版
-//     true（开发）：优先从本地 live-server 取，本地没开自动回落实时源
+//       · jsDelivr 只作最后兜底：它对 @main 有约 12 小时缓存（?t= 无效），拿到的是旧内容
+//         → 不写缓存、不热替换，避免把新样式顶回旧版
+//     想验证"线上版本是否生效"：把 Live Server 关掉，刷新页面即可。
 //     （Web/sites.js 只放站点信息：哪些网站、哪些入口，不掺别的）
 // ============================================================
 
@@ -81,17 +83,15 @@
   // 注意：@keyframes / @font-face 这类"描述符块"和 CSS 变量（--x）会自动跳过
   const FORCE_IMPORTANT = true;
 
-  // ============ 开发/发布开关（来源手动切换） ============
-  // false = 发布（默认，装 CDN 版本就用这个）：脚本基础设施走版本化快照，Web/ 下的配置与样式走实时源
-  // true  = 开发：优先从本地 live-server 取（改完存盘刷新即生效）；
-  //         本地没开/取不到会自动回落到实时源，不会整站没样式
-  const IS_DEV = false;
-
+  // ============ 数据来源（自动判断，不用手动切换） ============
+  // ① 本地 live-server（开发用）：开着就用它 —— 改完存盘刷新即生效，不用 push、不用发版
+  // ② 本地取不到（没开 / 端口不是 5500 / 该文件本地没有）→ 自动回落到 GitHub 实时源
+  //    → 两种情况都不会整站没样式；想验证线上效果，关掉 Live Server 刷新即可
   const LOCAL_BASE = 'http://127.0.0.1:5500'; // 本地 live-server 根目录（=仓库根目录）
 
   // ① 版本化源（tag 快照，内容永不变化）—— 只给 utils/ 这类"脚本基础设施"用。
   //    改动本文件或 utils/ 时：升 @version → 把这里换成同名 tag → 打 tag 并推送。
-  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.7';
+  const REMOTE_BASE = 'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@v1.2.8';
 
   // ② 实时镜像组（main 分支）—— Web/sites.js 与 Web/<站点>/ 下的 .css / .js 都从这里取。
   //    push 到 main 之后刷新页面就是最新的，不需要升版本、不需要打 tag。
@@ -117,12 +117,14 @@
     'https://cdn.jsdelivr.net/gh/RenJiuYa/WebsiteReset@main',
   ];
 
-  // 代码源（版本化快照）：utils/** 这类基础设施，稳定优先
-  const CODE_BASE = IS_DEV ? LOCAL_BASE : REMOTE_BASE;
-  // 数据源镜像组：
-  //   开发模式 = 本地优先 + 实时源兜底（忘了开 live-server 也只是慢一点，不会没样式）
-  //   发布模式 = 只走实时源
-  const DATA_BASES = IS_DEV ? [LOCAL_BASE].concat(LIVE_BASES) : LIVE_BASES;
+  // 代码源（utils/** 这类脚本基础设施）：本地优先，取不到回落到 tag 快照
+  //（tag 内容不可变，可以长期缓存、不带时间戳）
+  const CODE_BASES = [LOCAL_BASE, REMOTE_BASE];
+
+  // 数据源（Web/sites.js 与各站点 .css / .js）：
+  //   本地 live-server 优先（并发竞速时本地毫秒级必赢），
+  //   本地没开/取不到就自动回落到实时源 → 任何情况下都不会整站没样式
+  const DATA_BASES = [LOCAL_BASE].concat(LIVE_BASES);
 
   // 实时源是否强制绕过 CDN 缓存（请求 URL 上带 ?t= 时间戳）
   //   true  = 改完 push 就能看到（推荐）
@@ -174,7 +176,7 @@
     } catch (err) {
       console.error(
         '[网页大修] 读取站点配置失败，本次不加载样式: ' + err.message +
-          (IS_DEV ? '（IS_DEV=true 时配置来自本地 live-server，没开就把它改成 false）' : '')
+          '（已尝试本地 live-server 与线上实时源：检查代理/网络，或本地 5500 端口是否被占用）'
       );
       return '';
     }
@@ -196,15 +198,11 @@
   }
 
   // 取一份数据文件（相对仓库根目录的路径）
-  //  · 开发模式：只走本地 live-server
-  //  · 发布模式：记住上次成功的实时源（PREFERRED_BASE）→ 只走它；它失败就清空记忆重新竞速
-  //  · 实时源全部取不到时才用 jsDelivr 兜底（内容可能滞后 → stale=true，由上层决定怎么用）
+  //  · 先并发竞速：本地 live-server + GitHub 实时源（本地通常毫秒级先到 = 相当于"本地优先"）
+  //  · 记住上次成功的源（PREFERRED_BASE）→ 后续文件只走它；它失败就清空记忆重新竞速
+  //  · 这批全部取不到时才用 jsDelivr 兜底（内容可能滞后 → stale=true，由上层决定怎么用）
   // 返回 Promise<{ text, stale }>
   function fetchData(relPath) {
-    if (DATA_BASES.length === 1) {
-      return gmFetch(DATA_BASES[0] + '/' + relPath, true).then((text) => ({ text: text, stale: false }));
-    }
-
     if (PREFERRED_BASE) {
       return gmFetch(PREFERRED_BASE + '/' + relPath, true)
         .then((text) => ({ text: text, stale: false }))
@@ -214,7 +212,7 @@
         });
     }
 
-    return raceData(relPath, LIVE_BASES, false).catch(function (err) {
+    return raceData(relPath, DATA_BASES, false).catch(function (err) {
       // 404 = 这个文件确实不存在，换兜底源也没意义，直接往上抛
       if (err && err.status === 404) throw err;
       return raceData(relPath, STALE_BASES, true);
@@ -270,8 +268,7 @@
     } catch (strictErr) {
       try {
         const sites = JSON.parse(looseToJson(body));
-        // 只在开发模式提示：正式版保持控制台干净（宽松模式本身是支持这种写法的）
-        if (IS_DEV) console.warn('[网页大修] 站点配置是 JS 风格（单引号/裸键名），已按宽松模式解析成功；建议以后统一用双引号（标准 JSON 写法）');
+        // 宽松模式（单引号/裸键名）是常态，静默解析成功即可，控制台保持干净
         return sites;
       } catch (looseErr) {
         throw new Error(looseErr.message + '（严格模式: ' + strictErr.message + '）');
@@ -475,11 +472,12 @@
 
   // ============ 工具函数 ============
   // 加时间戳绕过缓存
-  //   IS_DEV：本地 live-server 每次都要拿最新
-  //   fresh ：实时源（Web/ 下的配置、样式、站点 JS）也要绕，否则拿到的是 CDN 缓存
-  //   两个都不是（tag 上的 utils/）：tag 内容不可变，交给 CDN 长期缓存，省流量
+  //   本地 live-server：每次都要拿最新（否则可能读到旧文件）
+  //   fresh         ：实时源（Web/ 下的配置、样式、站点 JS）也要绕，否则拿到的是 CDN 缓存
+  //   都不是（tag 上的 utils/）：tag 内容不可变，交给 CDN 长期缓存，省流量
   function withCacheBust(url, fresh) {
-    if (!IS_DEV && !fresh) return url;
+    const needBust = fresh || url.indexOf(LOCAL_BASE) === 0;
+    if (!needBust) return url;
     return url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now();
   }
 
@@ -655,10 +653,24 @@
         return false;
       }
     }
-    const code = await gmFetch(CODE_BASE + '/' + file);
+    const code = await fetchCode(file);
     new Function(code)();
     cacheSet(file, code);
     return true;
+  }
+
+  // 取工具类代码：本地 live-server 优先，取不到回落到 tag 快照
+  //（本地 404 = 这个文件本地没有，继续试 tag；两边都失败才抛错）
+  async function fetchCode(file) {
+    let lastErr = null;
+    for (const base of CODE_BASES) {
+      try {
+        return await gmFetch(base + '/' + file);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('工具类取不到: ' + file);
   }
 
   // ============ 加载 JS 模块 ============
